@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عرض ملف PDF كصورة</title>
+    <style>
+        body {
+            background-color: #f0f2f5;
+            font-family: sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            color: #333;
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+        #loading {
+            color: #e67e22;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        /* تنسيق الصفحات بعد تحويلها لصور */
+        .pdf-page {
+            background: white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            max-width: 100%;
+            border-radius: 4px;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+</head>
+<body>
+
+    <h1>📚 جاري عرض الدرس المستهدف</h1>
+    <p id="loading">انتظار تحويل الصفحات إلى صور...</p>
+
+    <div id="canvas-container"></div>
+
+<script>
+    // إعداد المكتبة
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+
+    // اسم ملف الـ PDF الخاص بك الموجود في المجلد
+    const pdfUrl = 'my-book.pdf'; 
+
+    const container = document.getElementById('canvas-container');
+    const loadingText = document.getElementById('loading');
+
+    // البدء في قراءة وتحويل الملف
+    pdfjsLib.getDocument(pdfUrl).promise.then(function(pdf) {
+        
+        let renderPromises = [];
+
+        // حلقة تمر على كل صفحات الـ PDF لتحويلها صفحة صفحة
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+            renderPromises.push(
+                pdf.getPage(pageNum).then(function(page) {
+                    const scale = 1.5; // درجة وضوح وجودة الصورة
+                    const viewport = page.getViewport({ scale: scale });
+
+                    // إنشاء عنصر صوري (Canvas)
+                    const canvas = document.createElement('canvas');
+                    canvas.className = 'pdf-page';
+                    const context = canvas.getContext('2d');
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
+
+                    container.appendChild(canvas);
+
+                    // رسم الصفحة داخل الـ Canvas لتصبح صورة
+                    return page.render({ canvasContext: context, viewport: viewport }).promise;
+                })
+            );
+        }
+
+        // إخفاء كلمة "انتظار" بعد اكتمال ظهور كل الصور
+        Promise.all(renderPromises).then(() => {
+            loadingText.style.display = 'none';
+        });
+
+    }).catch(error => {
+        loadingText.textContent = "خطأ: تأكد من تسمية ملف الـ PDF باسم (my-book.pdf) ووضعه بجانب ملف الـ HTML!";
+        console.error(error);
+    });
+</script>
+
+</body>
+</html>
